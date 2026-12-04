@@ -5,6 +5,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { ChipSelect, ColorPicker, Field, Group, Stepper } from '@/components/fields';
+import { ACCOUNT_ICON } from '@/components/finance';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { CreditCard } from '@/components/CreditCard';
 import { FormScreen, HeaderButton, Label } from '@/components/ui';
@@ -115,7 +116,7 @@ export default function CardForm() {
               { value: NONE, label: 'Ninguna', icon: 'minus-circle-outline' },
               ...accounts
                 .filter((a) => !a.archived)
-                .map((a) => ({ value: a.id, label: a.name, color: a.color })),
+                .map((a) => ({ value: a.id, label: a.name, color: a.color, icon: ACCOUNT_ICON[a.type] })),
             ]}
           />
         </View>

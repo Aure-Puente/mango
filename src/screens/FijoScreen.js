@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import {
   AmountInput,
+  CategoryGrid,
   ChipSelect,
   Field,
   Group,
@@ -14,6 +15,7 @@ import {
   Stepper,
   SwitchRow,
 } from '@/components/fields';
+import { ACCOUNT_ICON } from '@/components/finance';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { Card, FormScreen, HeaderButton, IconBubble, Label, PressableScale } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
@@ -300,16 +302,7 @@ export default function RecurringForm() {
 
         <View>
           <Label>Categoría</Label>
-          <ChipSelect
-            wrap
-            allowNone
-            tintIcons
-            value={categoryId}
-            onChange={setCategoryId}
-            options={categories
-              .filter((c) => c.kind === type)
-              .map((c) => ({ value: c.id, label: c.name, color: c.color, icon: c.icon }))}
-          />
+          <CategoryGrid value={categoryId} onChange={setCategoryId} categories={categories.filter((c) => c.kind === type)} />
         </View>
 
         <View style={{ gap: space.sm }}>
@@ -320,7 +313,7 @@ export default function RecurringForm() {
               allowNone
               value={accountId}
               onChange={setAccountId}
-              options={accountOptions.map((a) => ({ value: a.id, label: a.name, color: a.color }))}
+              options={accountOptions.map((a) => ({ value: a.id, label: a.name, color: a.color, icon: ACCOUNT_ICON[a.type] }))}
             />
           ) : (
             <Hint icon="information-outline">

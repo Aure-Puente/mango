@@ -6,7 +6,7 @@ import { Pressable, SectionList, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChipSelect, MonthSwitcher, SearchField, Segmented } from '@/components/fields';
-import { TxRow } from '@/components/finance';
+import { ACCOUNT_ICON, TxRow } from '@/components/finance';
 import {
   Card,
   Divider,
@@ -198,7 +198,7 @@ export default function Movements() {
                     allowNone
                     value={accountId}
                     onChange={setAccountId}
-                    options={accounts.map((a) => ({ value: a.id, label: a.name, color: a.color }))}
+                    options={accounts.map((a) => ({ value: a.id, label: a.name, color: a.color, icon: ACCOUNT_ICON[a.type] }))}
                   />
                 </View>
                 <View>

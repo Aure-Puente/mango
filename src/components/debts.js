@@ -10,7 +10,7 @@ import { debtStatus } from '@/lib/finance';
 import { centsToInput, formatMoney, parseAmount } from '@/lib/money';
 import { palette, space } from '@/theme';
 import { AmountInput, ChipSelect, DateField, Group } from './fields';
-import { dialogStyle } from './finance';
+import { ACCOUNT_ICON, dialogStyle } from './finance';
 import { ActionButton, Bar, Row } from './ui';
 
 const AVATAR_COLORS = [
@@ -176,7 +176,7 @@ export function DebtPaymentDialog({ debt, onDismiss }) {
               allowNone
               value={accountId}
               onChange={setAccountId}
-              options={options.map((a) => ({ value: a.id, label: a.name, color: a.color }))}
+              options={options.map((a) => ({ value: a.id, label: a.name, color: a.color, icon: ACCOUNT_ICON[a.type] }))}
             />
             {!accountId ? (
               <View style={styles.hint}>

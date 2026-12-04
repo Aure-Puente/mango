@@ -11,6 +11,7 @@ import { Card, FormScreen, HeaderButton, IconBubble, Label } from '@/components/
 import { useToast } from '@/context/ToastContext';
 import { ScreenOptions } from '@/navigation/ScreenOptions';
 import { useFinance } from '@/hooks/useFinance';
+import { today } from '@/lib/dates';
 import { accountBalances } from '@/lib/finance';
 import { centsToInput, formatMoney, parseAmount } from '@/lib/money';
 import { goBack } from '@/navigation/RootNavigation';
@@ -26,7 +27,7 @@ const TYPES = [
 
 export default function AccountForm() {
   const { id } = useRoute().params ?? {};
-  const { accounts, transactions, save, remove } = useFinance();
+  const { accounts, transactions, market, save, remove } = useFinance();
   const toast = useToast();
   const existing = accounts.find((a) => a.id === id);
   const txCount = existing
@@ -39,6 +40,10 @@ export default function AccountForm() {
   const [type, setType] = useState(existing?.type ?? 'bank');
   const [currency, setCurrency] = useState(existing?.currency ?? 'ARS');
   const [initial, setInitial] = useState(centsToInput(existing?.initialBalance ?? 0) || '');
+  // Saldo que calcula la app hoy (inicial + movimientos). En una cuenta existente se edita este
+  // valor y la diferencia se guarda como un movimiento "Ajuste de saldo".
+  const computed = existing ? (balances[existing.id] ?? 0) : 0;
+  const [actual, setActual] = useState(existing ? centsToInput(computed) || '0' : '');
   const [remunerated, setRemunerated] = useState(existing?.remunerated ?? false);
   const [color, setColor] = useState(existing?.color ?? palette.primary);
   const [archived, setArchived] = useState(existing?.archived ?? false);
@@ -59,6 +64,27 @@ export default function AccountForm() {
         archived,
       };
       await save('accounts', data);
+      if (existing) {
+        const diff = (parseAmount(actual) ?? 0) - computed;
+        if (diff !== 0) {
+          await save('transactions', {
+            type: diff < 0 ? 'expense' : 'income',
+            amount: Math.abs(diff),
+            currency,
+            accountId: existing.id,
+            toAccountId: null,
+            toAmount: null,
+            categoryId: null,
+            method: null,
+            note: 'Ajuste de saldo',
+            date: today(),
+            rate: market?.rate ?? null,
+            noBalance: false,
+            adjustment: true,
+          });
+          toast.show(`Saldo ajustado: ${diff < 0 ? '−' : '+'}${formatMoney(Math.abs(diff), currency)}`);
+        }
+      }
       goBack();
     } catch (e) {
       toast.show(e instanceof Error ? e.message : 'No se pudo guardar', { tone: 'error' });
@@ -68,9 +94,8 @@ export default function AccountForm() {
   };
 
   const initialCents = parseAmount(initial) ?? 0;
-  const current = existing
-    ? (balances[existing.id] ?? 0) - (existing.initialBalance ?? 0) + initialCents
-    : initialCents;
+  const current = existing ? (parseAmount(actual) ?? 0) : initialCents;
+  const adjust = existing ? current - computed : 0;
 
   const [confirmDelete, setConfirmDelete] = useState(false);
   const del = () => existing && setConfirmDelete(true);
@@ -146,21 +171,29 @@ export default function AccountForm() {
           />
         </View>
         <View style={{ gap: space.sm }}>
-          <Label>Saldo inicial</Label>
+          <Label>{existing ? 'Saldo actual' : 'Saldo inicial'}</Label>
           <AmountInput
-            value={initial}
-            onChange={setInitial}
+            value={existing ? actual : initial}
+            onChange={existing ? setActual : setInitial}
             currency={currency}
             onCurrency={hasTx ? undefined : setCurrency}
           />
-          {current < 0 ? (
-            <Hint icon="alert-circle-outline" color={palette.warning}>
-              El saldo actual da negativo. Si es un error, subí el saldo inicial a lo que tenías cuando
-              empezaste a usar Mango.
+          {!existing ? (
+            <Hint icon="information-outline" color={palette.textSecondary}>
+              Es lo que tenés hoy en la cuenta. Desde acá, el saldo suma tus movimientos.
+            </Hint>
+          ) : adjust !== 0 ? (
+            <Hint icon="swap-vertical" color={adjust < 0 ? palette.expense : palette.income}>
+              Al guardar se crea un movimiento &quot;Ajuste de saldo&quot; de{' '}
+              <Text style={{ color: adjust < 0 ? palette.expense : palette.income, fontFamily: 'Inter_600SemiBold' }}>
+                {adjust < 0 ? '−' : '+'}
+                {formatMoney(Math.abs(adjust), currency)}
+              </Text>{' '}
+              con fecha de hoy.
             </Hint>
           ) : (
             <Hint icon="information-outline" color={palette.textSecondary}>
-              Es lo que tenías en la cuenta al empezar a usar Mango. El saldo actual suma tus movimientos.
+              ¿No coincide con lo que tenés de verdad? Poné el monto real y la app ajusta la diferencia.
             </Hint>
           )}
           {hasTx ? (

@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import {
   AmountInput,
+  CategoryGrid,
   ChipSelect,
   DateField,
   Field,
@@ -14,6 +15,7 @@ import {
   Segmented,
   Stepper,
 } from '@/components/fields';
+import { ACCOUNT_ICON } from '@/components/finance';
 import { Card, FormScreen, IconBubble, Label, SmallButton } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { ScreenOptions } from '@/navigation/ScreenOptions';
@@ -251,7 +253,7 @@ export default function PurchaseForm() {
                 allowNone
                 value={validAccount}
                 onChange={setAccountId}
-                options={accountOptions.map((a) => ({ value: a.id, label: a.name, color: a.color }))}
+                options={accountOptions.map((a) => ({ value: a.id, label: a.name, color: a.color, icon: ACCOUNT_ICON[a.type] }))}
               />
             </>
           ) : null}
@@ -259,16 +261,7 @@ export default function PurchaseForm() {
 
         <View>
           <Label>Categoría</Label>
-          <ChipSelect
-            wrap
-            allowNone
-            tintIcons
-            value={categoryId}
-            onChange={setCategoryId}
-            options={categories
-              .filter((c) => c.kind === 'expense')
-              .map((c) => ({ value: c.id, label: c.name, color: c.color, icon: c.icon }))}
-          />
+          <CategoryGrid value={categoryId} onChange={setCategoryId} categories={categories.filter((c) => c.kind === 'expense')} />
         </View>
 
         <View style={{ gap: space.sm }}>

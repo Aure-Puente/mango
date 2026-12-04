@@ -440,6 +440,7 @@ export function PayDialog({ items, title, onDismiss }) {
                 value: a.id,
                 label: `${a.name}${a.currency === 'USD' ? ' (US$)' : ''}`,
                 color: a.color,
+                icon: ACCOUNT_ICON[a.type],
               }))}
             />
             {selectedAcc && noBalance ? (

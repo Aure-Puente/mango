@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { onDate, PersonAvatar } from '@/components/debts';
 import { AmountInput, ChipSelect, DateField, Field, Group, Segmented, SwitchRow } from '@/components/fields';
+import { ACCOUNT_ICON } from '@/components/finance';
 import { Card, FormScreen, Label } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
 import { ScreenOptions } from '@/navigation/ScreenOptions';
@@ -217,7 +218,7 @@ export default function DebtForm() {
             allowNone
             value={accountId}
             onChange={(v) => setAccountId(v ?? null)}
-            options={accountOptions.map((a) => ({ value: a.id, label: a.name, color: a.color }))}
+            options={accountOptions.map((a) => ({ value: a.id, label: a.name, color: a.color, icon: ACCOUNT_ICON[a.type] }))}
           />
           <View style={styles.hint}>
             <MaterialCommunityIcons name="information-outline" size={16} color={palette.textSecondary} />

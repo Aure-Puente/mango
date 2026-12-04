@@ -204,6 +204,7 @@ export function SearchField({ value, onChangeText, placeholder = 'Buscar' }) {
 }
 
 export function ChipSelect({ options, value, onChange, wrap, allowNone, tintIcons }) {
+  if (wrap) return <OptionGrid options={options} value={value} onChange={onChange} allowNone={allowNone} />;
   const chips = options.map((o) => {
     const on = o.value === value;
     const c = o.color ?? palette.primary;
@@ -235,7 +236,6 @@ export function ChipSelect({ options, value, onChange, wrap, allowNone, tintIcon
       </Pressable>
     );
   });
-  if (wrap) return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{chips}</View>;
   return (
     <ScrollView
       horizontal
@@ -533,6 +533,62 @@ export function IconPicker({ value, onChange, color, icons = CATEGORY_ICONS }) {
   );
 }
 
+// Grilla de 4 columnas: ícono arriba, nombre abajo. Es la forma "wrap" de ChipSelect.
+function OptionGrid({ options, value, onChange, allowNone }) {
+  return (
+    <View style={styles.catGrid}>
+      {options.map((o) => {
+        const on = o.value === value;
+        const col = o.color ?? palette.primary;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => {
+              tap();
+              onChange(on && allowNone ? null : o.value);
+            }}
+            style={({ pressed }) => [styles.catCell, pressed && { opacity: 0.6 }]}
+          >
+            <View
+              style={[
+                styles.catIcon,
+                o.color
+                  ? { backgroundColor: col + (on ? '33' : '14') }
+                  : { backgroundColor: on ? col + '33' : palette.surface },
+                on && { borderColor: col },
+              ]}
+            >
+              <MaterialCommunityIcons
+                name={o.icon ?? 'circle-medium'}
+                size={22}
+                color={on ? col : o.color ? o.color + 'CC' : palette.textSecondary}
+              />
+            </View>
+            <Text
+              variant="labelSmall"
+              numberOfLines={/\s/.test(String(o.label).trim()) ? 2 : 1}
+              style={[styles.catLabel, { color: on ? palette.text : palette.textSecondary }]}
+            >
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function CategoryGrid({ categories, value, onChange, allowNone = true }) {
+  return (
+    <OptionGrid
+      value={value}
+      onChange={onChange}
+      allowNone={allowNone}
+      options={categories.map((c) => ({ value: c.id, label: c.name, color: c.color, icon: c.icon ?? 'tag-outline' }))}
+    />
+  );
+}
+
 export function Group({ children }) {
   const items = Children.toArray(children).filter(Boolean);
   return (
@@ -672,6 +728,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   swatch: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  catGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, rowGap: space.md },
+  catCell: { width: '25%', alignItems: 'center', paddingHorizontal: 4, gap: 6 },
+  catIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: 'transparent',
+  },
+  catLabel: { fontSize: 11.5, textAlign: 'center' },
   iconCell: {
     width: 48,
     height: 48,

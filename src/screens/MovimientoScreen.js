@@ -5,7 +5,8 @@ import { useRoute } from '@react-navigation/native';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from 'react-native-paper';
-import { AmountInput, ChipSelect, DateField, Field, Group, Segmented, SwitchRow } from '@/components/fields';
+import { AmountInput, CategoryGrid, ChipSelect, DateField, Field, Group, Segmented, SwitchRow } from '@/components/fields';
+import { ACCOUNT_ICON } from '@/components/finance';
 import { ConfirmDialog } from '@/components/ConfirmDialog';
 import { FormScreen, HeaderButton, IconBubble, Label } from '@/components/ui';
 import { useToast } from '@/context/ToastContext';
@@ -214,6 +215,7 @@ export default function TransactionForm() {
               value: a.id,
               label: `${a.name}${a.currency === 'USD' ? ' · US$' : ''}`,
               color: a.color,
+              icon: ACCOUNT_ICON[a.type],
             }))}
           />
         </View>
@@ -235,6 +237,7 @@ export default function TransactionForm() {
                     value: a.id,
                     label: `${a.name}${a.currency === 'USD' ? ' · US$' : ''}`,
                     color: a.color,
+                    icon: ACCOUNT_ICON[a.type],
                   }))}
               />
             </View>
@@ -277,14 +280,7 @@ export default function TransactionForm() {
           <>
             <View>
               <Label>Categoría</Label>
-              <ChipSelect
-                wrap
-                allowNone
-                tintIcons
-                value={categoryId}
-                onChange={setCategoryId}
-                options={cats.map((c) => ({ value: c.id, label: c.name, color: c.color, icon: c.icon }))}
-              />
+              <CategoryGrid value={categoryId} onChange={setCategoryId} categories={cats} />
             </View>
             <View>
               <Label>Medio (opcional)</Label>

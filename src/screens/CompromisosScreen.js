@@ -512,13 +512,13 @@ function PurchaseList() {
       {active.length ? (
         <Hero>
           <Text variant="labelLarge" style={{ color: palette.textSecondary }}>
-            Te queda por pagar
+            Este mes pagás
           </Text>
           <Text variant="displaySmall" style={[styles.num, { marginTop: -space.xs }]}>
-            {fmt(remaining, display)}
+            {fmt(thisMonth, display)}
           </Text>
           <View style={styles.stats}>
-            <Stat label="Este mes" value={fmt(thisMonth, display, { compact: true })} />
+            <Stat label="Te queda" value={fmt(remaining, display, { compact: true })} />
             <View style={styles.vline} />
             <Stat label="Activas" value={String(active.length)} />
             <View style={styles.vline} />
