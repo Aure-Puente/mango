@@ -183,12 +183,9 @@ export default function Home() {
                 <Alert
                   tone={insight.level === 'high' ? 'error' : 'warn'}
                   icon="trending-up"
-                  title={
-                    insight.level === 'high'
-                      ? 'Estás gastando bastante más que de costumbre'
-                      : 'Venís gastando un poco más'
-                  }
-                  text={`Este mes llevás ${percent(insight.ratio - 1)} más que tu promedio de los últimos 3 meses (${fmt(insight.average)}).`}
+                  title={insight.level === 'high' ? 'Gastás bastante más' : 'Gastás un poco más'}
+                  text="Que los últimos 3 meses"
+                  badge={`+${percent(insight.ratio - 1)}`}
                   onPress={() => navigate('Analisis')}
                 />
               ) : null}
@@ -197,8 +194,9 @@ export default function Home() {
                   key={b.category?.id ?? 'x'}
                   tone={b.ratio >= 1 ? 'error' : 'warn'}
                   icon="alert-circle-outline"
-                  title={`${b.category?.name}: ${b.ratio >= 1 ? 'te pasaste del presupuesto' : `usaste el ${percent(b.ratio)}`}`}
-                  text={`${fmt(b.amount)} de ${fmt(b.budget)}`}
+                  title={b.category?.name}
+                  text={b.ratio >= 1 ? 'Te pasaste del límite' : 'Cerca del límite'}
+                  badge={percent(b.ratio)}
                   onPress={() => navigate('Categorias')}
                 />
               ))}
@@ -598,19 +596,33 @@ function DebtLine({ label, value, color, icon, onPress }) {
   );
 }
 
-function Alert({ tone, icon, title, text, onPress }) {
+function Alert({ tone, icon, title, text, badge, onPress }) {
   const c = tone === 'error' ? palette.expense : palette.warning;
   return (
-    <PressableScale onPress={onPress} scaleTo={0.985} style={styles.alert}>
-      <View style={[styles.alertAccent, { backgroundColor: c }]} />
-      <IconBubble icon={icon} color={c} size={34} />
-      <View style={{ flex: 1 }}>
-        <Text variant="titleSmall">{title}</Text>
-        <Text variant="bodySmall" style={{ color: palette.textSecondary, marginTop: 2 }}>
-          {text}
+    <PressableScale
+      onPress={onPress}
+      scaleTo={0.985}
+      style={[styles.alert, { backgroundColor: c + '0F', borderColor: c + '33' }]}
+    >
+      <IconBubble icon={icon} color={c} size={36} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text variant="titleSmall" numberOfLines={1}>
+          {title}
         </Text>
+        {text ? (
+          <Text variant="bodySmall" numberOfLines={1} style={{ color: palette.textSecondary, marginTop: 1 }}>
+            {text}
+          </Text>
+        ) : null}
       </View>
-      <MaterialCommunityIcons name="chevron-right" size={18} color={palette.textDisabled} />
+      {badge ? (
+        <View style={[styles.alertBadge, { backgroundColor: c + '1F' }]}>
+          <Text variant="labelMedium" style={[styles.alertBadgeText, { color: c }]}>
+            {badge}
+          </Text>
+        </View>
+      ) : null}
+      <MaterialCommunityIcons name="chevron-right" size={18} color={palette.textDisabled} style={{ marginLeft: -4 }} />
     </PressableScale>
   );
 }
@@ -642,15 +654,13 @@ const styles = StyleSheet.create({
     gap: space.md,
     alignItems: 'center',
     borderRadius: radius.md,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.border,
-    backgroundColor: palette.surface,
-    padding: space.lg,
-    paddingLeft: space.lg + 4,
+    borderWidth: 1,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
     marginTop: space.md,
-    overflow: 'hidden',
   },
-  alertAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 3 },
+  alertBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
+  alertBadgeText: { fontFamily: 'Inter_600SemiBold', fontVariant: ['tabular-nums'] },
   quote: {
     flexDirection: 'row',
     alignItems: 'center',

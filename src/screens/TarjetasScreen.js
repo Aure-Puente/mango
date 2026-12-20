@@ -86,7 +86,7 @@ export default function Cards() {
                         <View key={r.p}>
                           {i > 0 || cards.length > 1 ? <Divider /> : null}
                           <PressableScale
-                            onPress={() => navigate('Compromisos')}
+                            onPress={() => navigate('Compromisos', { tab: 'mes', period: r.p })}
                             scaleTo={0.985}
                             style={styles.row}
                           >

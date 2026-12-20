@@ -2,7 +2,8 @@
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Animated, LayoutAnimation, Pressable, StyleSheet, View } from 'react-native';
+import { useRoute } from '@react-navigation/native';
 import { Text } from 'react-native-paper';
 import { MonthSwitcher, Segmented } from '@/components/fields';
 import { CommitmentRow, PayDialog, dueInfo } from '@/components/finance';
@@ -34,6 +35,16 @@ const DATA_KEYS = ['recurring', 'purchases', 'cards'];
 export default function Commitments() {
   const { ready, isLoaded } = useFinance();
   const [tab, setTab] = useState('mes');
+  const [period, setPeriod] = useState(currentPeriod());
+  // Al llegar con params (ej: desde un resumen de tarjeta) abre esa pestaña y ese mes. Se compara
+  // el objeto params para aplicarlo una sola vez por navegación, aunque la pestaña ya esté montada.
+  const params = useRoute().params;
+  const [seenParams, setSeenParams] = useState(null);
+  if (params && params !== seenParams) {
+    setSeenParams(params);
+    if (params.tab) setTab(params.tab);
+    if (params.period) setPeriod(params.period);
+  }
   const loaded = ready && (isLoaded ? isLoaded(...DATA_KEYS) : true);
 
   return (
@@ -60,7 +71,7 @@ export default function Commitments() {
       {!loaded ? (
         <TabSkeleton tab={tab} />
       ) : tab === 'mes' ? (
-        <MonthView />
+        <MonthView period={period} setPeriod={setPeriod} />
       ) : tab === 'fijos' ? (
         <FixedList />
       ) : (
@@ -112,9 +123,8 @@ const shortDue = (d) => dueInfo(d).text.replace(/^(Venció|Vence) /, '');
 const sumBy = (items, cur, get = (x) => x.amount) =>
   items.filter((x) => x.currency === cur).reduce((s, x) => s + get(x), 0);
 
-function MonthView() {
+function MonthView({ period, setPeriod }) {
   const { commitments, cards, conv, fmt, display } = useFinance();
-  const [period, setPeriod] = useState(currentPeriod());
   const [paying, setPaying] = useState(null);
   const [showPaid, setShowPaid] = useState(null);
   const items = commitments(period);
@@ -458,9 +468,13 @@ function PurchaseList() {
   }
 
   const remaining = active.reduce((s, r) => s + conv(r.prog.remaining, r.p.currency), 0);
-  const thisMonth = commitments(now)
-    .filter((c) => c.kind === 'installment')
-    .reduce((s, c) => s + conv(c.amount, c.currency), 0);
+  // Cuotas que caen este mes, separadas en pendientes y ya pagadas (incluye las que se
+  // pagaron por adelantado en meses anteriores).
+  const monthInst = commitments(now).filter((c) => c.kind === 'installment');
+  const sumOf = (cs) => cs.reduce((s, c) => s + conv(c.amount, c.currency), 0);
+  const pendingMonth = sumOf(monthInst.filter((c) => !c.paid));
+  const paidMonth = sumOf(monthInst.filter((c) => c.paid));
+  const upToDate = pendingMonth === 0 && paidMonth > 0;
   const lastPeriod = active.reduce((m, r) => (r.prog.lastPeriod > m ? r.prog.lastPeriod : m), '');
 
   const render = (rs) => (
@@ -511,12 +525,29 @@ function PurchaseList() {
     <>
       {active.length ? (
         <Hero>
-          <Text variant="labelLarge" style={{ color: palette.textSecondary }}>
-            Este mes pagás
-          </Text>
+          <View style={styles.between}>
+            <Text variant="labelLarge" style={{ color: palette.textSecondary }}>
+              Este mes pagás
+            </Text>
+            {upToDate ? (
+              <View style={styles.okPill}>
+                <MaterialCommunityIcons name="check" size={14} color={palette.income} />
+                <Text variant="labelMedium" style={{ color: palette.income, fontFamily: 'Inter_600SemiBold' }}>
+                  Al día
+                </Text>
+              </View>
+            ) : null}
+          </View>
           <Text variant="displaySmall" style={[styles.num, { marginTop: -space.xs }]}>
-            {fmt(thisMonth, display)}
+            {fmt(pendingMonth, display)}
           </Text>
+          {paidMonth > 0 ? (
+            <Text variant="bodySmall" style={[styles.num, { color: palette.textSecondary, marginTop: -space.sm }]}>
+              {upToDate
+                ? `Ya pagaste las cuotas de este mes (${fmt(paidMonth, display)})`
+                : `Ya pagaste ${fmt(paidMonth, display)} de ${fmt(paidMonth + pendingMonth, display)}`}
+            </Text>
+          ) : null}
           <View style={styles.stats}>
             <Stat label="Te queda" value={fmt(remaining, display, { compact: true })} />
             <View style={styles.vline} />
@@ -542,8 +573,71 @@ function PurchaseList() {
         </Hero>
       )}
       {active.length ? <Block label="Activas">{render(active)}</Block> : null}
-      {done.length ? <Block label="Terminadas">{render(done)}</Block> : null}
+      {done.length ? (
+        <Block label="Terminadas">
+          <DoneAccordion rows={done} total={done.reduce((s, r) => s + conv(r.p.total, r.p.currency), 0)} fmt={fmt} display={display} />
+        </Block>
+      ) : null}
     </>
+  );
+}
+
+function DoneAccordion({ rows, total, fmt, display }) {
+  const [open, setOpen] = useState(false);
+  const [spin] = useState(() => new Animated.Value(0));
+  const sorted = [...rows].sort((a, b) => b.prog.lastPeriod.localeCompare(a.prog.lastPeriod));
+
+  const toggle = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.create(220, 'easeInEaseOut', 'opacity'));
+    Animated.timing(spin, { toValue: open ? 0 : 1, duration: 220, useNativeDriver: true }).start();
+    setOpen(!open);
+  };
+  const rotate = spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] });
+
+  return (
+    <Card style={{ padding: 0, overflow: 'hidden' }}>
+      <Pressable onPress={toggle} style={({ pressed }) => [styles.accHead, pressed && { opacity: 0.7 }]}>
+        <IconBubble icon="check-circle-outline" color={palette.income} size={40} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text variant="titleSmall">
+            {rows.length} {rows.length === 1 ? 'compra terminada' : 'compras terminadas'}
+          </Text>
+          <Text variant="bodySmall" style={[styles.num, { color: palette.textSecondary }]}>
+            {fmt(total, display)} pagados en total
+          </Text>
+        </View>
+        <View style={styles.accChevron}>
+          <Animated.View style={{ transform: [{ rotate }] }}>
+            <MaterialCommunityIcons name="chevron-down" size={20} color={palette.textSecondary} />
+          </Animated.View>
+        </View>
+      </Pressable>
+
+      {open ? (
+        <View style={styles.accBody}>
+          {sorted.map(({ p, prog }) => (
+            <Pressable
+              key={p.id}
+              onPress={() => navigate('CompraDetalle', { id: p.id })}
+              style={({ pressed }) => [styles.accRow, pressed && { opacity: 0.6 }]}
+            >
+              <MaterialCommunityIcons name="check" size={16} color={palette.income} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="bodyMedium" numberOfLines={1}>
+                  {p.description}
+                </Text>
+                <Text variant="labelSmall" style={{ color: palette.textDisabled }}>
+                  {prog.total} {prog.total === 1 ? 'cuota' : 'cuotas'} · terminó en {periodLabel(prog.lastPeriod).toLowerCase()}
+                </Text>
+              </View>
+              <Text variant="bodyMedium" style={[styles.num, { color: palette.textSecondary }]}>
+                {formatMoney(p.total, p.currency)}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </Card>
   );
 }
 
@@ -682,10 +776,40 @@ function PayButton({ label, onPress, primary }) {
 }
 
 const styles = StyleSheet.create({
+  accHead: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg },
+  accChevron: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: palette.surfaceHigh,
+  },
+  accBody: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: palette.border,
+    paddingVertical: space.xs,
+  },
+  accRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingVertical: space.sm + 2,
+    paddingHorizontal: space.lg,
+  },
   hero: { padding: space.xl, gap: space.md, overflow: 'hidden', borderColor: palette.primary + '26' },
   num: { fontVariant: ['tabular-nums'] },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   pills: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
+  okPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: palette.income + '1F',
+  },
   allPaid: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   heroFoot: {
     flexDirection: 'row',

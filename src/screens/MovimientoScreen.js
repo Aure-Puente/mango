@@ -16,16 +16,8 @@ import { dateLabel, periodOf, today } from '@/lib/dates';
 import { spendingByCategory } from '@/lib/finance';
 import { centsToInput, formatMoney, parseAmount, percent } from '@/lib/money';
 import { notifyNow } from '@/lib/notifications';
-import { goBack, replace } from '@/navigation/RootNavigation';
+import { goBack } from '@/navigation/RootNavigation';
 import { palette, space } from '@/theme';
-
-const METHODS = [
-  { value: 'cash', label: 'Efectivo', icon: 'cash' },
-  { value: 'transfer', label: 'Transferencia', icon: 'bank-transfer' },
-  { value: 'mp', label: 'Mercado Pago', icon: 'qrcode' },
-  { value: 'debit', label: 'Débito', icon: 'credit-card-outline' },
-  { value: 'credit', label: 'Crédito (1 pago)', icon: 'credit-card' },
-];
 
 export default function TransactionForm() {
   const {
@@ -55,7 +47,6 @@ export default function TransactionForm() {
   );
   const [toAccountId, setToAccountId] = useState(existing?.toAccountId ?? null);
   const [categoryId, setCategoryId] = useState(existing?.categoryId ?? (categoryParam || null));
-  const [method, setMethod] = useState(existing?.method ?? null);
   const [date, setDate] = useState(existing?.date ?? today());
   const [note, setNote] = useState(existing?.note ?? noteParam ?? '');
   const [noBalance, setNoBalance] = useState(!!existing?.noBalance);
@@ -105,7 +96,7 @@ export default function TransactionForm() {
         toAccountId: type === 'transfer' ? toAccountId : null,
         toAmount: type === 'transfer' ? (isExchange ? toCents : value) : null,
         categoryId: type === 'transfer' ? null : categoryId,
-        method: type === 'transfer' ? null : method,
+        method: type === 'transfer' ? null : (existing?.method ?? null),
         note: note.trim(),
         date,
         rate: impliedRate ?? existing?.rate ?? market.rate ?? null,
@@ -277,40 +268,20 @@ export default function TransactionForm() {
             ) : null}
           </>
         ) : (
-          <>
-            <View>
-              <Label>Categoría</Label>
-              <CategoryGrid value={categoryId} onChange={setCategoryId} categories={cats} />
-            </View>
-            <View>
-              <Label>Medio (opcional)</Label>
-              <ChipSelect
-                wrap
-                allowNone
-                value={method}
-                onChange={setMethod}
-                options={METHODS.filter(
-                  (m) => type === 'expense' || ['cash', 'transfer', 'mp'].includes(m.value),
-                ).map((m) => ({ value: m.value, label: m.label, icon: m.icon }))}
-              />
-              {method === 'credit' ? (
-                <Text variant="bodySmall" style={{ color: palette.textSecondary, marginTop: space.sm }}>
-                  ¿Fue en cuotas? Cargalo como{' '}
-                  <Text
-                    style={{ color: palette.primary, fontFamily: 'Inter_600SemiBold' }}
-                    onPress={() => replace('Compra')}
-                  >
-                    compra en cuotas
-                  </Text>
-                  .
-                </Text>
-              ) : null}
-            </View>
-          </>
+          <View>
+            <Label>Categoría</Label>
+            <CategoryGrid value={categoryId} onChange={setCategoryId} categories={cats} />
+          </View>
         )}
 
         <View style={{ gap: space.sm }}>
           <Label>Detalles</Label>
+          <Field
+            label="Nota (opcional)"
+            value={note}
+            onChangeText={setNote}
+            placeholder={type === 'transfer' ? 'Ej: Ahorro del mes' : 'Ej: Cena con amigos'}
+          />
           <Group>
             <DateField value={date} onChange={setDate} />
             {type !== 'transfer' ? (
@@ -323,12 +294,6 @@ export default function TransactionForm() {
               />
             ) : null}
           </Group>
-          <Field
-            label="Nota (opcional)"
-            value={note}
-            onChangeText={setNote}
-            placeholder={type === 'transfer' ? 'Ej: Ahorro del mes' : 'Ej: Cena con amigos'}
-          />
         </View>
       </FormScreen>
 
